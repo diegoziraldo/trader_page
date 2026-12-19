@@ -126,6 +126,16 @@ function calcularPorcentaje(sym) {
   return Math.round((pesoCumplido / pesoTotal) * 100)
 }
 
+// Lista ordenada por % de cumplimiento: los más cerca de 100% arriba y los que
+// están en 0% abajo. Si dos tickers tienen el mismo %, desempata por nombre (A-Z)
+// para que el orden sea siempre predecible. Se recalcula solo al tildar/destildar
+// indicadores o cambiar pesos.
+const tickersOrdenados = computed(() =>
+  Object.keys(tickers)
+    .map(sym => ({ sym, data: tickers[sym], pct: calcularPorcentaje(sym) }))
+    .sort((a, b) => b.pct - a.pct || a.sym.localeCompare(b.sym))
+)
+
 function toggleExpand(sym) {
   tickers[sym].expanded = !tickers[sym].expanded
   updateChecklistTicker(tickers[sym].remoteId, { expanded: tickers[sym].expanded })
@@ -243,7 +253,7 @@ onMounted(() => {
       </div>
 
       <div 
-        v-for="(data, sym) in tickers" 
+        v-for="{ sym, data } in tickersOrdenados" 
         :key="sym" 
         class="chk-card" 
         :class="getVeredicto(calcularPorcentaje(sym)).clase"
